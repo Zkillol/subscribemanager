@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin - Tariffs</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="container">
+    <h2>Admin Panel - Tariffs</h2>
+    <div id="userInfo"></div>
+
+    <nav>
+        <a th:href="@{/admin/users}">Users</a>
+        <a th:href="@{/admin/tariffs}">Tariffs</a>
+        <a href="#" onclick="logout()">Logout</a>
+    </nav>
+
+    <div id="message"></div>
+
+    <h3>Create tariff</h3>
+    <form id="createTariffForm">
+        <input type="text" id="createName" placeholder="Name" required>
+        <input type="number" id="createMonthlyFee" placeholder="Monthly fee" required>
+        <input type="number" id="createInternetGb" placeholder="Internet GB" required>
+        <input type="number" id="createMinutes" placeholder="Minutes" required>
+        <input type="number" id="createSmsCount" placeholder="SMS count" required>
+        <button type="submit">Create</button>
+    </form>
+
+    <h3>All tariffs</h3>
+    <table>
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Monthly Fee</th>
+            <th>Internet GB</th>
+            <th>Minutes</th>
+            <th>SMS Count</th>
+            <th>Action</th>
+        </tr>
+        </thead>
+        <tbody id="tariffTableBody"></tbody>
+    </table>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+<script>
+    requireAuth();
+
+    async function loadTariffs() {
+        const response = await fetch("/api/admin/tariffs", {
+            headers: authHeaders(false)
+        });
+
+        const tariffs = await handleJsonResponse(response);
+        const tbody = document.getElementById("tariffTableBody");
+        tbody.innerHTML = "";
+
+        tariffs.forEach(t => {
+            tbody.innerHTML += `
+                <tr>
+                    <td>${t.id}</td>
+                    <td><input id="name-${t.id}" value="${t.name}"></td>
+                    <td><input id="monthlyFee-${t.id}" type="number" value="${t.monthlyFee}"></td>
+                    <td><input id="internetGb-${t.id}" type="number" value="${t.internetGb}"></td>
+                    <td><input id="minutes-${t.id}" type="number" value="${t.minutes}"></td>
+                    <td><input id="smsCount-${t.id}" type="number" value="${t.smsCount}"></td>
+                    <td><button onclick="updateTariff(${t.id})">Update</button></td>
+                </tr>
+            `;
+        });
+    }
+
+    async function updateTariff(id) {
+        const body = {
+            name: document.getElementById(`name-${id}`).value,
+            monthlyFee: Number(document.getElementById(`monthlyFee-${id}`).value),
+            internetGb: Number(document.getElementById(`internetGb-${id}`).value),
+            minutes: Number(document.getElementById(`minutes-${id}`).value),
+            smsCount: Number(document.getElementById(`smsCount-${id}`).value)
+        };
+
+        try {
+            const response = await fetch(`/api/admin/tariffs/${id}`, {
+                method: "PUT",
+                headers: authHeaders(true),
+                body: JSON.stringify(body)
+            });
+
+            await handleJsonResponse(response);
+            document.getElementById("message").innerHTML =
+                `<div class="message success">Tariff updated successfully</div>`;
+            loadTariffs();
+        } catch (e) {
+            document.getElementById("message").innerHTML =
+                `<div class="message error">${e.message}</div>`;
+        }
+    }
+
+    document.getElementById("createTariffForm").addEventListener("submit", async function (e) {
+        e.preventDefault();
+
+        const body = {
+            name: document.getElementById("createName").value,
+            monthlyFee: Number(document.getElementById("createMonthlyFee").value),
+            internetGb: Number(document.getElementById("createInternetGb").value),
+            minutes: Number(document.getElementById("createMinutes").value),
+            smsCount: Number(document.getElementById("createSmsCount").value)
+        };
+
+        try {
+            const response = await fetch("/api/admin/tariffs", {
+                method: "POST",
+                headers: authHeaders(true),
+                body: JSON.stringify(body)
+            });
+
+            await handleJsonResponse(response);
+            this.reset();
+            document.getElementById("message").innerHTML =
+                `<div class="message success">Tariff created successfully</div>`;
+            loadTariffs();
+        } catch (e) {
+            document.getElementById("message").innerHTML =
+                `<div class="message error">${e.message}</div>`;
+        }
+    });
+
+    async function initPage() {
+        try {
+            let user = getCurrentUser();
+            if (!user) {
+                user = await loadCurrentUser();
+            }
+
+            if (user.role !== "ROLE_ADMIN") {
+                logout();
+                return;
+            }
+
+            document.getElementById("userInfo").innerHTML =
+                `<p>Logged in as <b>${user.username}</b> (${user.role})</p>`;
+
+            await loadTariffs();
+        } catch (e) {
+            document.getElementById("message").innerHTML =
+                `<div class="message error">${e.message}</div>`;
+        }
+    }
+
+    initPage();
+</script>
+</body>
+</html>

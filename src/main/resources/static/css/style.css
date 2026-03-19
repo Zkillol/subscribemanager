@@ -1,0 +1,101 @@
+* {
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    margin: 0;
+    background: #f5f7fb;
+    color: #222;
+}
+
+.container {
+    width: 100%;
+    max-width: 1000px;
+    margin: 40px auto;
+    background: white;
+    padding: 24px;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+}
+
+h1, h2, h3 {
+    margin-top: 0;
+}
+
+form {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+input, button, select {
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid #ccc;
+    font-size: 15px;
+}
+
+button {
+    cursor: pointer;
+    border: none;
+    background: #1f6feb;
+    color: white;
+    font-weight: 600;
+}
+
+button.secondary {
+    background: #6c757d;
+}
+
+button.danger {
+    background: #dc3545;
+}
+
+nav {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+nav a {
+    text-decoration: none;
+    background: #eef3ff;
+    color: #1f3f8f;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+}
+
+th, td {
+    border: 1px solid #e5e5e5;
+    padding: 10px;
+    text-align: left;
+}
+
+th {
+    background: #f1f4f9;
+}
+
+.message {
+    padding: 12px;
+    border-radius: 10px;
+    margin-bottom: 15px;
+}
+
+.success {
+    background: #e8f7e8;
+    color: #1d6b1d;
+}
+
+.error {
+    background: #fdeaea;
+    color: #a12626;
+}

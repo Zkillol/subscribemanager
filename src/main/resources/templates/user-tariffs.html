@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Choose Tariff</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="container">
+    <h2>Choose Tariff</h2>
+    <div id="userInfo"></div>
+
+    <nav>
+        <a th:href="@{/user/profile}">My Profile</a>
+        <a th:href="@{/user/tariffs}">Choose Tariff</a>
+        <a href="#" onclick="logout()">Logout</a>
+    </nav>
+
+    <div id="message"></div>
+
+    <table>
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Monthly Fee</th>
+            <th>Internet GB</th>
+            <th>Minutes</th>
+            <th>SMS Count</th>
+            <th>Action</th>
+        </tr>
+        </thead>
+        <tbody id="tariffTableBody"></tbody>
+    </table>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+<script>
+    requireAuth();
+
+    async function changeTariff(id) {
+        try {
+            const response = await fetch(`/api/user/tariffs/${id}`, {
+                method: "PATCH",
+                headers: authHeaders(false)
+            });
+
+            await handleJsonResponse(response);
+            document.getElementById("message").innerHTML =
+                `<div class="message success">Tariff changed successfully</div>`;
+        } catch (e) {
+            document.getElementById("message").innerHTML =
+                `<div class="message error">${e.message}</div>`;
+        }
+    }
+
+    async function initPage() {
+        try {
+            let user = getCurrentUser();
+            if (!user) {
+                user = await loadCurrentUser();
+            }
+
+            if (user.role !== "ROLE_USER") {
+                logout();
+                return;
+            }
+
+            document.getElementById("userInfo").innerHTML =
+                `<p>Logged in as <b>${user.username}</b> (${user.role})</p>`;
+
+            const response = await fetch("/api/user/tariffs", {
+                headers: authHeaders(false)
+            });
+
+            const tariffs = await handleJsonResponse(response);
+            const tbody = document.getElementById("tariffTableBody");
+            tbody.innerHTML = "";
+
+            tariffs.forEach(t => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${t.id}</td>
+                        <td>${t.name}</td>
+                        <td>${t.monthlyFee}</td>
+                        <td>${t.internetGb}</td>
+                        <td>${t.minutes}</td>
+                        <td>${t.smsCount}</td>
+                        <td><button onclick="changeTariff(${t.id})">Choose</button></td>
+                    </tr>
+                `;
+            });
+        } catch (e) {
+            document.getElementById("message").innerHTML =
+                `<div class="message error">${e.message}</div>`;
+        }
+    }
+
+    initPage();
+</script>
+</body>
+</html>

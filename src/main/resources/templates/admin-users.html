@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin - Users</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="container">
+    <h2>Admin Panel - Users</h2>
+    <div id="userInfo"></div>
+
+    <nav>
+        <a th:href="@{/admin/users}">Users</a>
+        <a th:href="@{/admin/tariffs}">Tariffs</a>
+        <a href="#" onclick="logout()">Logout</a>
+    </nav>
+
+    <div id="message"></div>
+
+    <table>
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Full Name</th>
+            <th>Username</th>
+            <th>Phone</th>
+            <th>Email</th>
+            <th>Balance</th>
+            <th>Status</th>
+            <th>Tariff</th>
+        </tr>
+        </thead>
+        <tbody id="usersTableBody"></tbody>
+    </table>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+<script>
+    requireAuth();
+
+    async function initPage() {
+        try {
+            let user = getCurrentUser();
+            if (!user) {
+                user = await loadCurrentUser();
+            }
+
+            if (user.role !== "ROLE_ADMIN") {
+                logout();
+                return;
+            }
+
+            document.getElementById("userInfo").innerHTML =
+                `<p>Logged in as <b>${user.username}</b> (${user.role})</p>`;
+
+            const response = await fetch("/api/admin/users", {
+                headers: authHeaders(false)
+            });
+
+            const users = await handleJsonResponse(response);
+            const tbody = document.getElementById("usersTableBody");
+            tbody.innerHTML = "";
+
+            users.forEach(u => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${u.id}</td>
+                        <td>${u.fullName}</td>
+                        <td>${u.username ?? ""}</td>
+                        <td>${u.phoneNumber}</td>
+                        <td>${u.email ?? ""}</td>
+                        <td>${u.balance}</td>
+                        <td>${u.status}</td>
+                        <td>${u.tariff ? u.tariff.name : ""}</td>
+                    </tr>
+                `;
+            });
+        } catch (e) {
+            document.getElementById("message").innerHTML =
+                `<div class="message error">${e.message}</div>`;
+        }
+    }
+
+    initPage();
+</script>
+</body>
+</html>

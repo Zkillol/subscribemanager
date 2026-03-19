@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>User Profile</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="container">
+    <h2>My Profile</h2>
+    <div id="userInfo"></div>
+
+    <nav>
+        <a th:href="@{/user/profile}">My Profile</a>
+        <a th:href="@{/user/tariffs}">Choose Tariff</a>
+        <a href="#" onclick="logout()">Logout</a>
+    </nav>
+
+    <div id="message"></div>
+    <div id="profileCard"></div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+<script>
+    requireAuth();
+
+    async function initPage() {
+        try {
+            let user = getCurrentUser();
+            if (!user) {
+                user = await loadCurrentUser();
+            }
+
+            if (user.role !== "ROLE_USER") {
+                logout();
+                return;
+            }
+
+            document.getElementById("userInfo").innerHTML =
+                `<p>Logged in as <b>${user.username}</b> (${user.role})</p>`;
+
+            const response = await fetch("/api/user/profile", {
+                headers: authHeaders(false)
+            });
+
+            const profile = await handleJsonResponse(response);
+
+            const photo = `
+                <img src="/api/subscribers/my/photo"
+                     alt="photo"
+                     width="120"
+                     height="120"
+                     style="object-fit:cover;border-radius:12px;"
+                     onerror="this.style.display='none'; document.getElementById('noPhoto').style.display='block';">
+            `;
+
+           document.getElementById("profileCard").innerHTML = `
+    <div class="container" style="margin-top:20px;">
+        <img src="/api/subscribers/my/photo"
+             alt="photo"
+             width="120"
+             height="120"
+             style="object-fit:cover;border-radius:12px;"
+             onerror="this.outerHTML='<div id=&quot;noPhoto&quot;>No photo</div>'">
+
+        <form id="uploadPhotoForm" enctype="multipart/form-data" style="margin-top:15px;">
+            <input type="file" id="photoFile" required>
+            <button type="submit">Upload / Update Photo</button>
+        </form>
+
+        <button id="deletePhotoBtn" class="danger" style="margin-top:10px;">Delete Photo</button>
+
+        <p><b>Full name:</b> ${profile.fullName}</p>
+        <p><b>Username:</b> ${profile.username ?? ""}</p>
+        <p><b>Phone:</b> ${profile.phoneNumber}</p>
+        <p><b>Email:</b> ${profile.email ?? ""}</p>
+        <p><b>Balance:</b> ${profile.balance}</p>
+        <p><b>Status:</b> ${profile.status}</p>
+        <p><b>Current tariff:</b> ${profile.tariff ? profile.tariff.name : ""}</p>
+    </div>
+`;
+
+            document.getElementById("uploadPhotoForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+
+    const formData = new FormData();
+    formData.append("file", document.getElementById("photoFile").files[0]);
+
+    try {
+        const response = await fetch("/api/subscribers/my/photo", {
+            method: "POST",
+            headers: {
+                "Authorization": "Bearer " + getToken()
+            },
+            body: formData
+        });
+
+        const text = await response.text();
+        const data = text ? JSON.parse(text) : null;
+
+        if (!response.ok) {
+            throw new Error(data?.message || "Photo upload failed");
+        }
+
+        document.getElementById("message").innerHTML =
+            `<div class="message success">Photo uploaded successfully</div>`;
+
+        window.location.reload();
+    } catch (e) {
+        document.getElementById("message").innerHTML =
+            `<div class="message error">${e.message}</div>`;
+    }
+});
+
+document.getElementById("deletePhotoBtn").addEventListener("click", async function () {
+    try {
+        const response = await fetch("/api/subscribers/my/photo", {
+            method: "DELETE",
+            headers: {
+                "Authorization": "Bearer " + getToken()
+            }
+        });
+
+        const text = await response.text();
+        const data = text ? JSON.parse(text) : null;
+
+        if (!response.ok) {
+            throw new Error(data?.message || "Photo delete failed");
+        }
+
+        document.getElementById("message").innerHTML =
+            `<div class="message success">Photo deleted successfully</div>`;
+
+        window.location.reload();
+    } catch (e) {
+        document.getElementById("message").innerHTML =
+            `<div class="message error">${e.message}</div>`;
+    }
+});
+
+        } catch (e) {
+            document.getElementById("message").innerHTML =
+                `<div class="message error">${e.message}</div>`;
+        }
+    }
+
+    initPage();
+</script>
+</body>
+</html>
